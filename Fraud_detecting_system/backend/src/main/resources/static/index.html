@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fraud Detection System</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(to right, #1e3c72, #2a5298);
+            margin: 0;
+        }
+
+        .container {
+            width: 600px;
+            margin: 40px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0px 5px 15px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        h2 {
+            margin-bottom: 15px;
+        }
+
+        input {
+            width: 95%;
+            padding: 8px;
+            margin: 5px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .grid input {
+            font-size: 12px;
+        }
+
+        button {
+            margin-top: 15px;
+            width: 95%;
+            padding: 10px;
+            background: #2a5298;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1e3c72;
+        }
+
+        #result {
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .fraud {
+            color: red;
+        }
+
+        .normal {
+            color: green;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>💳 Fraud Detection System</h2>
+
+    <form id="fraudForm">
+
+        <input type="number" id="Time" placeholder="Time" required>
+        <input type="number" id="Amount" placeholder="Amount" required>
+
+        <h4>PCA Features (V1 - V28)</h4>
+
+        <div class="grid" id="grid"></div>
+
+        <button type="submit">Check Fraud</button>
+    </form>
+
+    <div id="result"></div>
+
+</div>
+
+<script>
+
+    // 🔹 Generate V1–V28 inputs automatically
+    const grid = document.getElementById("grid");
+
+    for (let i = 1; i <= 28; i++) {
+        let input = document.createElement("input");
+        input.type = "number";
+        input.step = "any";
+        input.placeholder = "V" + i;
+        input.id = "V" + i;
+        grid.appendChild(input);
+    }
+
+    // 🔹 Submit form
+    document.getElementById("fraudForm").addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        let data = {
+            Time: parseFloat(document.getElementById("Time").value),
+            Amount: parseFloat(document.getElementById("Amount").value)
+        };
+
+        // collect V1–V28 values
+        for (let i = 1; i <= 28; i++) {
+            let val = document.getElementById("V" + i).value;
+            data["V" + i] = val ? parseFloat(val) : 0;
+        }
+
+        try {
+            let response = await fetch("http://localhost:8080/fraud/predict", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(data)
+            });
+
+            let result = await response.json();
+
+            let resultDiv = document.getElementById("result");
+
+            if (result.prediction && result.prediction.includes("Fraud")) {
+                resultDiv.innerHTML = "🚨 Fraud Detected!";
+                resultDiv.className = "fraud";
+            } else if (result.prediction) {
+                resultDiv.innerHTML = "✅ Normal Transaction";
+                resultDiv.className = "normal";
+            } else {
+                resultDiv.innerHTML = "Error: " + JSON.stringify(result);
+            }
+
+        } catch (error) {
+            document.getElementById("result").innerText = "Server Error!";
+        }
+    });
+
+</script>
+
+</body>
+</html>
